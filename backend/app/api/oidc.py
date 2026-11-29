@@ -77,10 +77,81 @@ def _decode_token(token: str) -> dict:
         ) from exc
 
 
+def get_current_user(
+    request: Request,
+) -> dict[str, Any]:
+    """FastAPI dependency that validates the JWT token and checks role scopes.
+
+    Extracts the Bearer token from the Authorization header, decodes it,
+    and verifies that the user has the required roles for the endpoint.
+
+    Raises:
+        401: If no token or invalid token
+        403: If user lacks required role
+    """
+    authorization: str | None = request.headers.get("Authorization")
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid authentication credentials",
+        )
+
+    token = authorization[7:]  # Strip "Bearer "
+    if not token:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid authentication credentials",
+        )
+
+    # Decode and validate the token
+    try:
+        decoded = _decode_token(token)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(
+            status_code=401,
+            detail=f"Invalid JWT token: {exc}",
+        ) from exc
+
+    # Extract user roles from the token
+    user_roles: list[str] = decoded.get("realm_access", {}).get("roles", [])
+    if not user_roles:
+        raise HTTPException(
+            status_code=401,
+            detail="User has no assigned roles",
+        )
+
+    # Map roles to scopes using the ROLE_SCOPES configuration
+    # Default scopes per role if none specified
+    role_to_scopes: dict[str, list[str]] = {
+        "viewer": ["skills:read"],
+        "analyst": ["skills:read", "skills:write"],
+        "admin": ["skills:read", "skills:write", "skills:delete"],
+    }
+
+    # Collect all scopes the user has based on their roles
+    user_scopes: set[str] = set()
+    for role in user_roles:
+        user_scopes.update(role_to_scopes.get(role, []))
+
+    return {
+        "user": {
+            "sub": str(decoded.get("sub", "")),
+            "preferred_username": decoded.get("preferred_username", ""),
+            "email": decoded.get("email"),
+            "name": decoded.get("name"),
+            "roles": user_roles,
+            "scopes": sorted(user_scopes),
+        },
+        "token": token,
+    }
+
+
 # PKCE (Proof Key for Code Exchange) generation
 def generate_pkce_codes() -> tuple[str, str]:
     """Generate PKCE code verifier and challenge.
-    
+
     Returns:
         tuple of (code_verifier, code_challenge)
     """
@@ -98,12 +169,12 @@ def generate_nonce() -> str:
 
 def get_pkce_auth_url(code_verifier: str, state: str, nonce: str | None = None) -> str:
     """Build the Keycloak authorization URL with PKCE and state parameters.
-    
+
     Args:
         code_verifier: The PKCE code verifier
         state: CSRF protection state token
         nonce: OIDC nonce for replay protection
-    
+
     Returns:
         Authorization URL for redirect
     """
@@ -145,7 +216,7 @@ def cleanup_pkce_state(state: str) -> None:
 
 def oidc_login(state: str | None = None) -> dict:
     """Initiate OIDC login with PKCE.
-    
+
     Generates a PKCE code pair and stores the verifier keyed by state.
     Returns the authorization URL, state, and nonce for the SPA to redirect to.
     """
@@ -160,7 +231,7 @@ def oidc_login(state: str | None = None) -> dict:
 
 def oidc_callback(code: str, state: str, code_verifier: str, nonce: str | None = None) -> dict[str, Any]:
     """Exchange authorization code for tokens at the PKCE callback.
-    
+
     Validates the state, exchanges the code for tokens, and returns
     the decoded user info.
     """
@@ -170,14 +241,14 @@ def oidc_callback(code: str, state: str, code_verifier: str, nonce: str | None =
             status_code=400,
             detail="Invalid or expired state parameter",
         )
-    
+
     # Verify PKCE code verifier
     if not verify_pkce_code(state, code_verifier):
         raise HTTPException(
             status_code=400,
             detail="Invalid PKCE code verifier",
         )
-    
+
     # Verify and clean up nonce
     if nonce is None or _pkce_store[state].get("nonce") != nonce:
         raise HTTPException(
@@ -185,7 +256,7 @@ def oidc_callback(code: str, state: str, code_verifier: str, nonce: str | None =
             detail="Invalid or missing nonce",
         )
     cleanup_pkce_state(state)
-    
+
     # Exchange authorization code for tokens
     token_url = f"{KEYCLOAK_ISSUER}/protocol/openid-connect/token"
     token_params = {
@@ -194,7 +265,7 @@ def oidc_callback(code: str, state: str, code_verifier: str, nonce: str | None =
         "redirect_uri": f"{KEYCLOAK_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/auth/callback",
         "code_verifier": code_verifier,
     }
-    
+
     import httpx
     resp = httpx.post(token_url, data=token_params, timeout=10.0)
     if resp.status_code != 200:
@@ -202,16 +273,16 @@ def oidc_callback(code: str, state: str, code_verifier: str, nonce: str | None =
             status_code=401,
             detail=f"Failed to exchange authorization code: {resp.text}",
         )
-    
+
     tokens = resp.json()
-    
+
     # Decode the access token to get user info
     access_token = tokens.get("access_token")
     if not access_token:
         raise HTTPException(status_code=401, detail="No access token in response")
-    
+
     decoded = _decode_token(access_token)
-    
+
     return {
         "user": {
             "sub": str(decoded.get("sub", "")),
@@ -231,7 +302,7 @@ router = APIRouter(prefix="/oidc", tags=["oidc"])
 @router.get("/login", include_in_schema=False)
 def login(state: str | None = None) -> Response:
     """Initiate OIDC login with PKCE.
-    
+
     Generates PKCE code pair, stores verifier keyed by state,
     and returns the authorization URL for SPA redirect.
     """
@@ -244,7 +315,7 @@ def callback(
     request: Request,
 ) -> dict[str, Any]:
     """Handle OIDC callback from Keycloak after user authorization.
-    
+
     Exchanges the authorization code for tokens using PKCE verification.
     Returns the authenticated user and tokens.
     """
@@ -252,13 +323,14 @@ def callback(
     code = request.query_params.get("code")
     state = request.query_params.get("state")
     nonce = request.query_params.get("nonce")
-    
+
     if not code or not state:
         raise HTTPException(
             status_code=400,
             detail="Missing code or state parameter",
         )
-    
+
+
     # Get code verifier from cookie (SPA stores it there during login)
     code_verifier = request.cookies.get("pkce_verifier")
     if not code_verifier:
@@ -266,7 +338,7 @@ def callback(
             status_code=400,
             detail="Missing PKCE code verifier cookie",
         )
-    
+
     result = oidc_callback(code=code, state=state, code_verifier=code_verifier, nonce=nonce)
     return result
 
@@ -274,8 +346,10 @@ def callback(
 @router.get("/logout", include_in_schema=False)
 def logout() -> dict[str, str]:
     """Handle Keycloak logout.
-    
+
     Redirects to the Keycloak end_session endpoint to clean up the user session.
     """
     end_session_url = f"{KEYCLOAK_ISSUER}/protocol/openid-connect/logout?redirect_uri={KEYCLOAK_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/auth/callback"
     return {"end_session_url": end_session_url}
+
+

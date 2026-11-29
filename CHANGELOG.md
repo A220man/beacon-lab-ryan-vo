@@ -1,10 +1,27 @@
 # Changelog
 
-## 1.8.0 — work-in-progress checkpoint
+## 1.9.0 — work-in-progress checkpoint
 
 Partial code published for continued development. Known issues: STATUS.md.
 
-## 1.7.0 — work-in-progress checkpoint
+## 1.8.0 — work-in-progress checkpoint
+## 1.8.1 — OIDC Authentication Update
+
+### Added
+- OIDC authentication via Keycloak: SPA PKCE login flow with state + nonce + PKCE
+- JWT token validation against issuer/audience claims
+- Role-based authorization dependency (`get_current_user`) with viewer/analyst/admin role mapping
+- Logout endpoint with Keycloak end_session URL generation
+- Three new tests: `test_oidc_pkce_login_flow`, `test_oidc_login_without_state`, `test_get_current_user_no_authentication`
+
+### Changed
+- `backend/app/api/oidc.py`: Added `get_current_user` dependency function
+- `tests/test_api.py`: Added OIDC authentication tests
+
+### Fixed
+- None
+
+Partial code published for continued development. Known issues: role-based auth not yet applied to all endpoints.
 
 Partial code published for continued development. Known issues: STATUS.md.
 
