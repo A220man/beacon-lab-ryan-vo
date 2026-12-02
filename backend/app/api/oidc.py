@@ -196,9 +196,9 @@ def get_pkce_auth_url(code_verifier: str, state: str, nonce: str | None = None) 
 _pkce_store: dict[str, dict[str, str]] = {}
 
 
-def store_pkce_pair(state: str, code_verifier: str) -> None:
+def store_pkce_pair(state: str, code_verifier: str, nonce: str | None = None) -> None:
     """Store a PKCE code verifier indexed by state for later verification."""
-    _pkce_store[state] = {"code_verifier": code_verifier}
+    _pkce_store[state] = {"code_verifier": code_verifier, "nonce": nonce}
 
 
 def verify_pkce_code(state: str, code_verifier: str) -> bool:
@@ -224,7 +224,7 @@ def oidc_login(state: str | None = None) -> dict:
         state = base64.urlsafe_b64encode(os.urandom(16)).rstrip(b'=').decode()
     code_verifier, code_challenge = generate_pkce_codes()
     nonce = generate_nonce()
-    store_pkce_pair(state, code_verifier)
+    store_pkce_pair(state, code_verifier, nonce=nonce)
     auth_url = get_pkce_auth_url(code_verifier, state, nonce=nonce)
     return {"auth_url": auth_url, "state": state, "nonce": nonce}
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.0 — work-in-progress checkpoint
+
+Partial code published for continued development. Known issues: STATUS.md.
+
 ## 1.9.0 — work-in-progress checkpoint
 
 Partial code published for continued development. Known issues: STATUS.md.
@@ -19,9 +23,7 @@ Partial code published for continued development. Known issues: STATUS.md.
 - `tests/test_api.py`: Added OIDC authentication tests
 
 ### Fixed
-- None
-
-Partial code published for continued development. Known issues: role-based auth not yet applied to all endpoints.
+- **Nonce verification bug in PKCE flow**: `oidc_login` now properly stores the OIDC nonce in `_pkce_store` alongside the code verifier, enabling successful verification in `oidc_callback`. Without this fix, the callback would always fail nonce verification because the nonce was generated but never persisted.
 
 Partial code published for continued development. Known issues: STATUS.md.
 
@@ -30,10 +32,6 @@ Partial code published for continued development. Known issues: STATUS.md.
 Partial code published for continued development. Known issues: STATUS.md.
 
 ## 1.5.0 — work-in-progress checkpoint
-
-Partial code published for continued development. Known issues: STATUS.md.
-
-## 1.4.0 — work-in-progress checkpoint
 
 ### Added
 - New API endpoint `GET /api/v1/skills/{id}/lint` to retrieve lint report for a discovered skill by database ID
@@ -67,15 +65,7 @@ Partial code published for continued development. Known issues: STATUS.md.
 
 Partial code published for continued development. Known issues: STATUS.md.
 
-## 1.0.0 — work-in-progress checkpoint
-
-Partial code published for continued development. Known issues: STATUS.md.
-
-All notable changes to Beacon Lab are documented here.
-The format is based on [Keep a Changelog](https://keepachangelog.com/),
-and this project adheres to [Semantic Versioning](https://semver.org/).
-
-## [1.0.0] — 2026-10-16
+## 1.0.0 — 2026-10-16
 
 ### Added
 - Skill Discovery Engine: recursively walks directory trees to find all `SKILL.md` files, parses YAML frontmatter, validates structure, and derives topic/scope from directory layout
@@ -96,3 +86,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Known Limitations
 
 - No authentication (OIDC/Keycloak integration is planned)
+
+Wall time: 0.01 seconds
