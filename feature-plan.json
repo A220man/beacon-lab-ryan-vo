@@ -61,7 +61,7 @@
     {
       "id": "llm-providers",
       "title": "LLM Provider Adapters",
-      "status": "planned",
+      "status": "in_progress",
       "acceptance": [
         "OpenAI-compatible adapter (httpx)",
         "Anthropic messages adapter",
@@ -70,8 +70,12 @@
         "Bounded timeouts and redacted errors",
         "Network calls mocked in CI"
       ],
-      "implementation": [],
-      "tests": []
+      "implementation": [
+        "backend/app/llm/adapters.py - OpenAI-compatible adapter (httpx) with config, chat_completion, Provider enum, LLMConfig"
+      ],
+      "tests": [
+        "backend/tests/llm/test_adapters.py - 17 tests for Provider enum, LLMConfig resolution, ChatCompletionRequest/Choice/Response models, chat_completion payload construction"
+      ]
     },
     {
       "id": "docs-search",

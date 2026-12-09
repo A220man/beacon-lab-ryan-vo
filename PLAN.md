@@ -43,7 +43,7 @@ Tests: `backend/tests/test_api.py::test_oidc_pkce_login_flow`, `backend/tests/te
 
 ### llm-providers — LLM Provider Adapters
 
-Status: planned
+Status: in_progress
 
 Acceptance:
 - OpenAI-compatible adapter (httpx)
@@ -52,6 +52,10 @@ Acceptance:
 - LLM_API_KEY only credential; provider/model/base_url configurable
 - Bounded timeouts and redacted errors
 - Network calls mocked in CI
+
+Implementation: `backend/app/llm/adapters.py - OpenAI-compatible adapter (httpx) with config, chat_completion, Provider enum, LLMConfig`
+
+Tests: `backend/tests/llm/test_adapters.py - 17 tests for Provider enum, LLMConfig resolution, ChatCompletionRequest/Choice/Response models, chat_completion payload construction`
 
 ### docs-search — WSL-Safe Documentation Search
 
