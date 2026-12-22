@@ -164,3 +164,55 @@ __all__ = [
     "ChatCompletionResponse",
     "chat_completion",
 ]
+
+
+def anthropic_messages(config: LLMConfig, request: ChatCompletionRequest) -> dict:
+    """Send a messages request to the Anthropic API.
+
+    Anthropic uses POST /v1/messages with a different payload format
+    than the OpenAI chat completions endpoint.
+    """
+    api_key = config._resolve_api_key()
+    client = _client(config)
+
+    payload: dict[str, Any] = {
+        "model": request.model,
+        "messages": request.messages,
+        "max_tokens": request.max_tokens or 1024,
+        "temperature": request.temperature,
+    }
+
+    response = client.post("/v1/messages", json=payload)
+    response.raise_for_status()
+    data = response.json()
+    return data
+
+
+def gemini_generate_content(config: LLMConfig, request: ChatCompletionRequest) -> dict:
+    """Send a generateContent request to the Gemini API.
+
+    Gemini uses POST /v1beta/models/{model}:generateContent
+    with the API key in a query parameter.
+    """
+    api_key = config._resolve_api_key()
+    client = _client(config)
+
+    # Gemini expects the model name in the URL path
+    model_name = config.model or request.model
+    url = f"{config.default_base_url}/models/{model_name}:generateContent?key={api_key}"
+
+    payload: dict[str, Any] = {
+        "contents": [
+            {"role": msg["role"], "parts": [{"text": msg["content"]}]}
+            for msg in request.messages
+        ],
+        "generationConfig": {
+            "maxTokens": request.max_tokens,
+            "temperature": request.temperature,
+        },
+    }
+
+    response = client.post(url, json=payload)
+    response.raise_for_status()
+    data = response.json()
+    return data
