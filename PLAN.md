@@ -53,7 +53,7 @@ Acceptance:
 - Bounded timeouts and redacted errors
 - Network calls mocked in CI
 
-Implementation: `backend/app/llm/adapters.py - OpenAI-compatible adapter (httpx) with config, chat_completion, Provider enum, LLMConfig`
+Implementation: `backend/app/llm/adapters.py - OpenAI-compatible adapter (httpx) with config, chat_completion, Provider enum, LLMConfig, anthropic_messages, gemini_generate_content`
 
 Tests: `backend/tests/llm/test_adapters.py - 17 tests for Provider enum, LLMConfig resolution, ChatCompletionRequest/Choice/Response models, chat_completion payload construction`
 
