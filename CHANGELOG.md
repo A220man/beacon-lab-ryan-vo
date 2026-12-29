@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.14.0 — work-in-progress checkpoint
+
+Partial code published for continued development. Known issues: STATUS.md.
+
+## 1.13.1 — LLM Provider Error Redaction
+## 1.13.1 — LLM Provider Error Redaction
+
+### Fixed
+- LLM provider adapters: Added API key redaction in `chat_completion()` error path. On `httpx.HTTPStatusError`, error bodies are inspected and authorization headers are stripped before re-raising, preventing key leakage in error messages.
+
 ## 1.13.0 — work-in-progress checkpoint
 
 Partial code published for continued development. Known issues: STATUS.md.
