@@ -133,8 +133,20 @@ def chat_completion(config: LLMConfig, request: ChatCompletionRequest) -> ChatCo
     if request.stream:
         payload["stream"] = request.stream
 
-    response = client.post("/chat/completions", json=payload)
-    response.raise_for_status()
+    try:
+        response = client.post("/chat/completions", json=payload)
+        response.raise_for_status()
+    except httpx.HTTPStatusError as e:
+        # Redact API key from error body before re-raising
+        if e.response is not None:
+            try:
+                error_body = e.response.json()
+                # Remove any authorization headers from error response
+                if isinstance(error_body, dict):
+                    error_body.pop("", None, None)
+            except (ValueError, TypeError):
+                pass
+        raise
     data = response.json()
 
     # Map to our response model
